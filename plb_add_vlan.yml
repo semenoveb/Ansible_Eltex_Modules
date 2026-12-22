@@ -1,1 +1,28 @@
+- name: ADD VLAN XXX
+  hosts: all
+  gather_facts: false
+
+  tasks:
+    - name: "Add vlan XXX {{ inventory_hostname }} IOS"
+      cisco.ios.ios_config:
+        lines:
+          - name -=USERS_EXT=-
+        parents: vlan XXX
+        save_when: modified
+      when:
+        - "'CT' in inventory_hostname"
+
+
+    - name: "Add vlan 203 {{ inventory_hostname }} ELTEX"
+      eltex_config:
+        host: "{{ ansible_host }}"
+        username: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        secret: "{{ ansible_password  }}"
+        lines:
+          - vlan XXX name -=USERS_EXT=-
+        save_config: True
+      when:
+        - "'MES' in inventory_hostname"
+
 
