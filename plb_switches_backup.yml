@@ -1,1 +1,59 @@
+- name: Backup Config's Switch
+  hosts: all
+  gather_facts: false
+
+  vars:
+    ansible_ssh_private_key_file: "~/.ssh/id_rsa"
+    backup_timestamp: "{{ lookup('pipe', 'date +%d-%m-%Y') }}"
+    backup_filename: "{{ inventory_hostname }}_running-config.cfg"
+
+  tasks:
+
+    - name: Ensure Local Backup Folder Exists
+      ansible.builtin.file:
+        path: "./backup/{{ backup_timestamp }}"
+        state: directory
+        mode: "0750"
+      delegate_to: localhost
+      run_once: true
+
+    - name: "Backup {{ inventory_hostname }} IOS"
+      cisco.ios.ios_config:
+        backup: true
+        backup_options:
+          dir_path: "./backup/{{ backup_timestamp }}"
+          filename: "{{ backup_filename }}"
+      when:
+        - "'CT' in inventory_hostname"
+
+    - name: "Backup the {{ inventory_hostname }} NXOS"
+      cisco.nxos.nxos_config:
+        backup: true
+        backup_options:
+          dir_path: "./backup/{{ backup_timestamp }}"
+          filename: "{{ backup_filename }}"
+      when:
+        - inventory_hostname == "H2_NEXUS"
+
+    - name: Backup MES {{ inventory_hostname }}
+      eltex_command:
+        host: "{{ ansible_host }}"
+        username: "{{ ansible_user }}"
+        password: "{{ ansible_password }}"
+        secret: "{{ ansible_password  }}"
+        backup: true
+        backup_options:
+          filename: "{{ inventory_hostname }}"
+          dir_path: "./backup/{{ backup_timestamp }}"
+
+      when:
+        - "'MES' in inventory_hostname"
+      register: output
+
+
+    - name: display result MES {{ inventory_hostname }}
+      debug:
+        msg: '{{ output.backup_path }}, {{ output.filename }}'
+      when:
+        - "'MES' in inventory_hostname"
 
